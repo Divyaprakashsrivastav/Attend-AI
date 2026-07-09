@@ -1,0 +1,14 @@
+export { AttendanceChart } from "./attendance-chart";
+export { ClassAttendanceChart } from "./class-attendance-chart";
+export { DashboardCard, DashboardStatCard } from "./dashboard-card";
+export { DashboardHeader } from "./dashboard-header";
+export { DashboardMobileSidebar, DashboardSidebar } from "./dashboard-sidebar";
+export { DashboardPlaceholder } from "./dashboard-placeholder";
+export { DashboardSearch } from "./dashboard-search";
+export { DashboardShell } from "./dashboard-shell";
+export { OverviewContent } from "./overview-content";
+export { RecentActivity } from "./recent-activity";
+export { StudentsTable } from "./students-table";
+export { StudentDashboard } from "./student";
+export { TeacherDashboard } from "./teacher";
+export { ThemeToggle } from "./theme-toggle";

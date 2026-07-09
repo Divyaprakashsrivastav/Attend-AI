@@ -1,0 +1,12 @@
+export { BulkActionsBar } from "./bulk-actions-bar";
+export { DeleteStudentDialog } from "./delete-student-dialog";
+export { StudentAvatar } from "./student-avatar";
+export { StudentFormModal } from "./student-form-modal";
+export { StudentManagement } from "./student-management";
+export { StudentProfileDrawer } from "./student-profile-drawer";
+export { StudentsDataTable } from "./students-data-table";
+export { StudentsEmptyState } from "./students-empty-state";
+export { StudentsFilters } from "./students-filters";
+export { StudentsPagination } from "./students-pagination";
+export { StudentsTableSkeleton } from "./students-table-skeleton";
+export { StudentsToolbar } from "./students-toolbar";

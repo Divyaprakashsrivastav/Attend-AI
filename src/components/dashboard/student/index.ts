@@ -1,0 +1,12 @@
+export { AttendanceHistory } from "./attendance-history";
+export { StudentDashboard } from "./student-dashboard";
+export { StudentHeader } from "./student-header";
+export { StudentMobileSidebar, StudentSidebar } from "./student-sidebar";
+export { StudentNotifications } from "./student-notifications";
+export { StudentAssignmentsList } from "./student-assignments-list";
+export { StudentFaceRegistrationPage } from "./student-face-registration-page";
+export { StudentProfileCard } from "./student-profile-card";
+export { StudentProfileSummary } from "./student-profile-summary";
+export { StudentShell } from "./student-shell";
+export { StudentStatCards } from "./student-stat-cards";
+export { StudentWeeklyChart } from "./student-weekly-chart";
