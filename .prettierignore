@@ -4,6 +4,8 @@ out
 build
 dist
 coverage
+src/generated
+backend
 *.min.js
 package-lock.json
 pnpm-lock.yaml

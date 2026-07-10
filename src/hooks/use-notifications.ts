@@ -95,7 +95,9 @@ export function useNotificationsRealtime() {
     let retryTimer: number | null = null;
 
     const connect = () => {
-      socket = new WebSocket(getNotificationsWsUrl(accessToken));
+      const wsUrl = getNotificationsWsUrl(accessToken);
+      if (!wsUrl) return;
+      socket = new WebSocket(wsUrl);
 
       socket.onmessage = (event) => {
         const payload = JSON.parse(event.data) as

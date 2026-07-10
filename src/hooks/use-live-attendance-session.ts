@@ -85,7 +85,10 @@ export function useLiveAttendanceSession() {
     if (!sessionId || !accessToken) return;
     if (liveDetail.session.status === "CLOSED") return;
 
-    const ws = new WebSocket(getAttendanceSessionWsUrl(sessionId, accessToken));
+    const wsUrl = getAttendanceSessionWsUrl(sessionId, accessToken);
+    if (!wsUrl) return;
+
+    const ws = new WebSocket(wsUrl);
     wsRef.current = ws;
 
     ws.onmessage = (event) => {

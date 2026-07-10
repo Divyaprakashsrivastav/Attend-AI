@@ -1,4 +1,0 @@
-# FastAPI backend is deployed separately (Railway, Render, Fly.io, etc.).
-# Excluding it from the Vercel upload prevents multi-service detection
-# and keeps the frontend deployment focused on Next.js only.
-backend/

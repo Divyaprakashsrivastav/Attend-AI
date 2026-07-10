@@ -1,335 +1,44 @@
-// =============================================================================
-// AttendAI — Production PostgreSQL Schema (Prisma ORM)
-// =============================================================================
-// Multi-tenant attendance platform with BLE proximity, face verification,
-// assignment similarity detection, and proxy fraud alerts.
-//
-// Tenancy: every operational row is scoped to an Institution.
-// Auth: User is the login identity; Student/Teacher are role-specific profiles.
-// AI-ready: FaceProfile, verification payloads, and embedding fields reserved
-// for future pgvector / external model service integration.
-// =============================================================================
+// AttendAI — Prisma schema aligned with the live Alembic/SQLAlchemy database.
+// Do not run migrations that alter production tables; this schema reflects existing tables.
 
 generator client {
   provider = "prisma-client-js"
+  output   = "../src/generated/prisma"
 }
 
+// Prisma 7+: connection URL is set in prisma.config.ts (env DATABASE_URL).
+// Do not add url here — Prisma 7 rejects datasource url in schema files.
 datasource db {
   provider = "postgresql"
 }
 
-// -----------------------------------------------------------------------------
-// Enums
-// -----------------------------------------------------------------------------
-
-/// Institution classification for onboarding and compliance templates.
-enum InstitutionType {
-  SCHOOL
-  COLLEGE
-  UNIVERSITY
-  TRAINING_CENTER
-}
-
-/// Lifecycle state for auth accounts.
-enum UserStatus {
-  ACTIVE
-  INACTIVE
-  SUSPENDED
-  PENDING_VERIFICATION
-}
-
-/// Student enrollment in a course section.
-enum EnrollmentStatus {
-  ACTIVE
-  DROPPED
-  COMPLETED
-  WAITLISTED
-}
-
-/// Live attendance session state machine.
-enum AttendanceSessionStatus {
-  PENDING
-  ACTIVE
-  PAUSED
-  CLOSED
-  ARCHIVED
-}
-
-/// Per-student outcome for a session.
-enum AttendanceStatus {
-  PRESENT
-  ABSENT
-  LATE
-  EXCUSED
-  FLAGGED
-}
-
-/// How attendance was verified.
-enum VerificationMethod {
-  BLUETOOTH
-  FACE
-  BLUETOOTH_FACE
-  MANUAL
-  NONE
-}
-
-/// Device platform for BLE and app clients.
-enum DevicePlatform {
-  IOS
-  ANDROID
-  WEB
-  BEACON
-  DESKTOP
-}
-
-/// Who owns a registered hardware client.
-enum DeviceOwnerType {
-  STUDENT
-  TEACHER
-  INSTITUTION
-}
-
-/// BLE broadcast lifecycle for a session.
-enum BluetoothSessionStatus {
-  IDLE
-  BROADCASTING
-  PAUSED
-  STOPPED
-  EXPIRED
-}
-
-/// Categories of proxy / fraud detection events.
-enum ProxyAlertType {
-  LIVENESS_FAIL
-  FACE_MISMATCH
-  DEVICE_REUSE
-  RSSI_ANOMALY
-  BLE_FACE_MISMATCH
-  MANUAL_FLAG
-  LOCATION_ANOMALY
-}
-
-enum ProxyAlertSeverity {
-  LOW
-  MEDIUM
-  HIGH
-  CRITICAL
-}
-
-enum ProxyAlertStatus {
-  OPEN
-  UNDER_REVIEW
-  DISMISSED
-  CONFIRMED
-}
-
-/// Course section visibility.
-enum CourseStatus {
-  DRAFT
-  ACTIVE
-  ARCHIVED
-  CANCELLED
-}
-
-enum AssignmentStatus {
-  DRAFT
-  PUBLISHED
-  CLOSED
-  ARCHIVED
-}
-
-enum SubmissionStatus {
-  DRAFT
-  SUBMITTED
-  LATE
-  GRADED
-  FLAGGED
-}
-
-enum NotificationType {
-  PROXY_ALERT
-  SESSION_REMINDER
-  LOW_ATTENDANCE
-  ASSIGNMENT_DUE
-  WEEKLY_REPORT
-  SYSTEM
-  SECURITY
-}
-
-enum NotificationChannel {
-  IN_APP
-  EMAIL
-  PUSH
-  SMS
-}
-
-enum NotificationStatus {
-  UNREAD
-  READ
-  ARCHIVED
-}
-
-/// Day-of-week for recurring schedules (stored on Course schedule JSON and/or slots).
-enum DayOfWeek {
-  MONDAY
-  TUESDAY
-  WEDNESDAY
-  THURSDAY
-  FRIDAY
-  SATURDAY
-  SUNDAY
-}
-
-// -----------------------------------------------------------------------------
-// Institution & organizational structure
-// -----------------------------------------------------------------------------
-
-/// Top-level tenant. All data is institution-scoped for RLS and billing.
 model Institution {
-  id        String          @id @default(uuid()) @db.Uuid
-  name      String          @db.VarChar(255)
-  slug      String          @unique @db.VarChar(100)
-  type      InstitutionType
-  timezone  String          @default("UTC") @db.VarChar(50)
-  /// BLE thresholds, AI model prefs, notification defaults, branding, etc.
-  settings  Json            @default("{}")
-  address   String?         @db.VarChar(500)
-  city      String?         @db.VarChar(100)
-  country   String?         @db.VarChar(100)
-  contactEmail String?      @map("contact_email") @db.VarChar(255)
-  contactPhone String?      @map("contact_phone") @db.VarChar(50)
-  academicYear String?      @map("academic_year") @db.VarChar(20)
-  deletedAt DateTime?       @map("deleted_at")
-  createdAt DateTime        @default(now()) @map("created_at")
-  updatedAt DateTime        @updatedAt @map("updated_at")
+  id           String   @id @default(uuid()) @db.Uuid
+  name         String   @db.VarChar(255)
+  slug         String   @unique @db.VarChar(100)
+  type         String   @db.VarChar(50)
+  timezone     String   @default("UTC") @db.VarChar(50)
+  settings     Json     @default("{}")
+  address      String?  @db.VarChar(500)
+  city         String?  @db.VarChar(100)
+  country      String?  @db.VarChar(100)
+  contactEmail String?  @map("contact_email") @db.VarChar(255)
+  contactPhone String?  @map("contact_phone") @db.VarChar(50)
+  academicYear String?  @map("academic_year") @db.VarChar(20)
+  deletedAt    DateTime? @map("deleted_at")
+  createdAt    DateTime @default(now()) @map("created_at")
+  updatedAt    DateTime @updatedAt @map("updated_at")
 
-  users               User[]
-  departments         Department[]
-  subjects            Subject[]
-  courses             Course[]
-  classrooms          Classroom[]
-  teachers            Teacher[]
-  students            Student[]
-  enrollments         Enrollment[]
-  attendanceSessions  AttendanceSession[]
-  attendanceRecords   AttendanceRecord[]
-  bluetoothSessions   BluetoothSession[]
-  devices             Device[]
-  faceProfiles        FaceProfile[]
-  assignments         Assignment[]
-  assignmentSubmissions AssignmentSubmission[]
-  proxyAlerts         ProxyAlert[]
-  notifications       Notification[]
-  roles               Role[]
+  users    User[]
+  roles    Role[]
+  students Student[]
+  teachers Teacher[]
+  subjects Subject[]
+  courses  Course[]
 
-  @@index([type])
-  @@index([deletedAt])
   @@map("institutions")
 }
 
-/// Academic department or faculty within an institution.
-model Department {
-  id            String   @id @default(uuid()) @db.Uuid
-  institutionId String   @map("institution_id") @db.Uuid
-  code          String   @db.VarChar(50)
-  name          String   @db.VarChar(255)
-  description   String?  @db.Text
-  isActive      Boolean  @default(true) @map("is_active")
-  createdAt     DateTime @default(now()) @map("created_at")
-  updatedAt     DateTime @updatedAt @map("updated_at")
-
-  institution Institution @relation(fields: [institutionId], references: [id], onDelete: Restrict)
-  subjects    Subject[]
-  teachers    Teacher[]
-  students    Student[]
-
-  @@unique([institutionId, code])
-  @@index([institutionId])
-  @@index([institutionId, isActive])
-  @@map("departments")
-}
-
-/// Catalog subject (curriculum item): CS101, MATH201, etc.
-model Subject {
-  id            String   @id @default(uuid()) @db.Uuid
-  institutionId String   @map("institution_id") @db.Uuid
-  departmentId  String   @map("department_id") @db.Uuid
-  code          String   @db.VarChar(50)
-  name          String   @db.VarChar(255)
-  description   String?  @db.Text
-  creditHours   Int      @default(3) @map("credit_hours")
-  isActive      Boolean  @default(true) @map("is_active")
-  createdAt     DateTime @default(now()) @map("created_at")
-  updatedAt     DateTime @updatedAt @map("updated_at")
-
-  institution Institution @relation(fields: [institutionId], references: [id], onDelete: Restrict)
-  department  Department  @relation(fields: [departmentId], references: [id], onDelete: Restrict)
-  courses     Course[]
-
-  @@unique([institutionId, code])
-  @@index([institutionId])
-  @@index([departmentId])
-  @@map("subjects")
-}
-
-/// Physical classroom or lab used for scheduling and BLE range context.
-model Classroom {
-  id            String   @id @default(uuid()) @db.Uuid
-  institutionId String   @map("institution_id") @db.Uuid
-  name          String   @db.VarChar(100)
-  building      String?  @db.VarChar(100)
-  floor         String?  @db.VarChar(20)
-  capacity      Int      @default(30)
-  /// Optional BLE anchor coordinates for proximity calibration.
-  bleAnchorMeta Json?    @map("ble_anchor_meta")
-  isActive      Boolean  @default(true) @map("is_active")
-  createdAt     DateTime @default(now()) @map("created_at")
-  updatedAt     DateTime @updatedAt @map("updated_at")
-
-  institution Institution @relation(fields: [institutionId], references: [id], onDelete: Restrict)
-  courses     Course[]
-
-  @@unique([institutionId, name, building])
-  @@index([institutionId])
-  @@map("classrooms")
-}
-
-// -----------------------------------------------------------------------------
-// Identity, RBAC & profiles
-// -----------------------------------------------------------------------------
-
-/// Login identity. Links to Supabase Auth or external IdP via externalAuthId.
-model User {
-  id              String     @id @default(uuid()) @db.Uuid
-  institutionId   String     @map("institution_id") @db.Uuid
-  email           String     @unique @db.VarChar(255)
-  /// Optional link to Supabase auth.users.id or OIDC subject.
-  externalAuthId  String?    @unique @map("external_auth_id") @db.VarChar(255)
-  firstName       String     @map("first_name") @db.VarChar(100)
-  lastName        String     @map("last_name") @db.VarChar(100)
-  avatarUrl       String?    @map("avatar_url") @db.Text
-  phone           String?    @db.VarChar(50)
-  status          UserStatus @default(ACTIVE)
-  lastLoginAt     DateTime?  @map("last_login_at")
-  emailVerifiedAt DateTime?  @map("email_verified_at")
-  createdAt       DateTime   @default(now()) @map("created_at")
-  updatedAt       DateTime   @updatedAt @map("updated_at")
-
-  institution        Institution   @relation(fields: [institutionId], references: [id], onDelete: Restrict)
-  student            Student?
-  teacher            Teacher?
-  userRoles          UserRole[]
-  notifications      Notification[]
-  reviewedProxyAlerts ProxyAlert[] @relation("ProxyAlertReviewer")
-  devices            Device[]
-
-  @@index([institutionId])
-  @@index([institutionId, status])
-  @@index([email])
-  @@map("users")
-}
-
-/// RBAC role definition. System roles (admin, teacher) are seeded per institution.
 model Role {
   id            String   @id @default(uuid()) @db.Uuid
   institutionId String   @map("institution_id") @db.Uuid
@@ -340,46 +49,43 @@ model Role {
   createdAt     DateTime @default(now()) @map("created_at")
   updatedAt     DateTime @updatedAt @map("updated_at")
 
-  institution     Institution      @relation(fields: [institutionId], references: [id], onDelete: Cascade)
-  rolePermissions RolePermission[]
-  userRoles       UserRole[]
+  institution Institution @relation(fields: [institutionId], references: [id], onDelete: Cascade)
+  userRoles   UserRole[]
 
   @@unique([institutionId, slug])
   @@index([institutionId])
   @@map("roles")
 }
 
-/// Global permission catalog (resource + action). Shared across institutions.
-model Permission {
-  id          String   @id @default(uuid()) @db.Uuid
-  resource    String   @db.VarChar(100)
-  action      String   @db.VarChar(50)
-  description String?  @db.Text
-  createdAt   DateTime @default(now()) @map("created_at")
-  updatedAt   DateTime @updatedAt @map("updated_at")
+model User {
+  id              String    @id @default(uuid()) @db.Uuid
+  institutionId   String    @map("institution_id") @db.Uuid
+  email           String    @unique @db.VarChar(255)
+  passwordHash    String    @map("password_hash") @db.VarChar(255)
+  externalAuthId  String?   @unique @map("external_auth_id") @db.VarChar(255)
+  firstName       String    @map("first_name") @db.VarChar(100)
+  lastName        String    @map("last_name") @db.VarChar(100)
+  avatarUrl       String?   @map("avatar_url") @db.Text
+  phone           String?   @db.VarChar(50)
+  status          String    @db.VarChar(50)
+  lastLoginAt     DateTime? @map("last_login_at")
+  emailVerifiedAt DateTime? @map("email_verified_at")
+  createdAt       DateTime  @default(now()) @map("created_at")
+  updatedAt       DateTime  @updatedAt @map("updated_at")
 
-  rolePermissions RolePermission[]
+  institution    Institution          @relation(fields: [institutionId], references: [id], onDelete: Restrict)
+  userRoles      UserRole[]
+  student        Student?
+  teacher        Teacher?
+  refreshTokens  RefreshToken[]
+  passwordResets PasswordResetToken[]
+  notifications  Notification[]
 
-  @@unique([resource, action])
-  @@index([resource])
-  @@map("permissions")
+  @@index([institutionId])
+  @@index([email])
+  @@map("users")
 }
 
-/// Many-to-many: roles granted permissions.
-model RolePermission {
-  roleId       String   @map("role_id") @db.Uuid
-  permissionId String   @map("permission_id") @db.Uuid
-  createdAt    DateTime @default(now()) @map("created_at")
-  updatedAt    DateTime @updatedAt @map("updated_at")
-
-  role       Role       @relation(fields: [roleId], references: [id], onDelete: Cascade)
-  permission Permission @relation(fields: [permissionId], references: [id], onDelete: Cascade)
-
-  @@id([roleId, permissionId])
-  @@map("role_permissions")
-}
-
-/// Many-to-many: users assigned roles within an institution.
 model UserRole {
   userId    String   @map("user_id") @db.Uuid
   roleId    String   @map("role_id") @db.Uuid
@@ -394,38 +100,40 @@ model UserRole {
   @@map("user_roles")
 }
 
-/// Extended profile for users with student role.
 model Student {
-  id             String    @id @default(uuid()) @db.Uuid
-  userId         String    @unique @map("user_id") @db.Uuid
-  institutionId  String    @map("institution_id") @db.Uuid
-  departmentId   String?   @map("department_id") @db.Uuid
-  rollNumber     String    @map("roll_number") @db.VarChar(50)
-  semester       Int?
-  section        String?   @db.VarChar(10)
-  enrollmentDate DateTime? @map("enrollment_date") @db.Date
-  /// Institution-specific custom fields (guardian contact, etc.)
-  metadata       Json      @default("{}")
-  createdAt      DateTime  @default(now()) @map("created_at")
-  updatedAt      DateTime  @updatedAt @map("updated_at")
+  id                    String    @id @default(uuid()) @db.Uuid
+  userId                String    @unique @map("user_id") @db.Uuid
+  institutionId         String    @map("institution_id") @db.Uuid
+  departmentId          String?   @map("department_id") @db.Uuid
+  department            String?   @db.VarChar(100)
+  rollNumber            String    @map("roll_number") @db.VarChar(50)
+  semester              Int?
+  section               String?   @db.VarChar(10)
+  batch                 String?   @db.VarChar(50)
+  enrollmentDate        DateTime? @map("enrollment_date") @db.Date
+  emergencyContactName  String?   @map("emergency_contact_name") @db.VarChar(100)
+  emergencyContactPhone String?   @map("emergency_contact_phone") @db.VarChar(50)
+  onboardingCompleted   Boolean   @default(false) @map("onboarding_completed")
+  profileCompleted      Boolean   @default(false) @map("profile_completed")
+  faceRegistered        Boolean   @default(false) @map("face_registered")
+  faceRegisteredAt      DateTime? @map("face_registered_at")
+  faceEmbedding         Json?     @map("face_embedding")
+  metadata              Json      @default("{}")
+  createdAt             DateTime  @default(now()) @map("created_at")
+  updatedAt             DateTime  @updatedAt @map("updated_at")
 
-  user                  User                   @relation(fields: [userId], references: [id], onDelete: Cascade)
-  institution           Institution            @relation(fields: [institutionId], references: [id], onDelete: Restrict)
-  department            Department?            @relation(fields: [departmentId], references: [id], onDelete: SetNull)
-  enrollments           Enrollment[]
-  attendanceRecords     AttendanceRecord[]
-  devices               Device[]               @relation("StudentDevices")
-  faceProfile           FaceProfile?
-  assignmentSubmissions AssignmentSubmission[]
-  proxyAlerts           ProxyAlert[]
+  user              User               @relation(fields: [userId], references: [id], onDelete: Cascade)
+  institution       Institution        @relation(fields: [institutionId], references: [id], onDelete: Restrict)
+  registeredDevices RegisteredDevice[]
+  enrollments       Enrollment[]
+  attendanceRecords AttendanceRecord[]
+  bluetoothDetections BluetoothDetection[]
 
   @@unique([institutionId, rollNumber])
   @@index([institutionId])
-  @@index([departmentId])
   @@map("students")
 }
 
-/// Extended profile for users with teacher role.
 model Teacher {
   id            String   @id @default(uuid()) @db.Uuid
   userId        String   @unique @map("user_id") @db.Uuid
@@ -440,373 +148,375 @@ model Teacher {
 
   user               User                @relation(fields: [userId], references: [id], onDelete: Cascade)
   institution        Institution         @relation(fields: [institutionId], references: [id], onDelete: Restrict)
-  department         Department?         @relation(fields: [departmentId], references: [id], onDelete: SetNull)
   courses            Course[]
   attendanceSessions AttendanceSession[]
-  assignments        Assignment[]
-  devices            Device[]            @relation("TeacherDevices")
+  attendanceRecords  AttendanceRecord[]
 
   @@unique([institutionId, employeeId])
   @@index([institutionId])
-  @@index([departmentId])
   @@map("teachers")
 }
 
-// -----------------------------------------------------------------------------
-// Courses & enrollment
-// -----------------------------------------------------------------------------
+model RefreshToken {
+  id        String    @id @default(uuid()) @db.Uuid
+  userId    String    @map("user_id") @db.Uuid
+  tokenHash String    @unique @map("token_hash") @db.VarChar(64)
+  jti       String    @unique @db.VarChar(36)
+  expiresAt DateTime  @map("expires_at")
+  revokedAt DateTime? @map("revoked_at")
+  userAgent String?   @map("user_agent") @db.VarChar(512)
+  ipAddress String?   @map("ip_address") @db.VarChar(45)
+  createdAt DateTime  @default(now()) @map("created_at")
+  updatedAt DateTime  @updatedAt @map("updated_at")
 
-/// Term-specific class section / offering (teacher + subject + schedule).
-/// Attendance sessions attach to a Course.
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("refresh_tokens")
+}
+
+model PasswordResetToken {
+  id        String    @id @default(uuid()) @db.Uuid
+  userId    String    @map("user_id") @db.Uuid
+  tokenHash String    @unique @map("token_hash") @db.VarChar(64)
+  expiresAt DateTime  @map("expires_at")
+  usedAt    DateTime? @map("used_at")
+  createdAt DateTime  @default(now()) @map("created_at")
+  updatedAt DateTime  @updatedAt @map("updated_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("password_reset_tokens")
+}
+
+model RegisteredDevice {
+  id          String   @id @default(uuid()) @db.Uuid
+  studentId   String   @map("student_id") @db.Uuid
+  fingerprint String   @db.VarChar(128)
+  browser     String   @db.VarChar(100)
+  platform    String   @db.VarChar(100)
+  userAgent   String?  @map("user_agent") @db.Text
+  isActive    Boolean  @default(true) @map("is_active")
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @updatedAt @map("updated_at")
+
+  student Student @relation(fields: [studentId], references: [id], onDelete: Cascade)
+
+  @@unique([studentId, fingerprint])
+  @@index([studentId])
+  @@map("registered_devices")
+}
+
+model Subject {
+  id            String   @id @default(uuid()) @db.Uuid
+  institutionId String   @map("institution_id") @db.Uuid
+  code          String   @db.VarChar(50)
+  name          String   @db.VarChar(255)
+  createdAt     DateTime @default(now()) @map("created_at")
+  updatedAt     DateTime @updatedAt @map("updated_at")
+
+  institution        Institution         @relation(fields: [institutionId], references: [id], onDelete: Restrict)
+  courses            Course[]
+  attendanceSessions AttendanceSession[]
+
+  @@unique([institutionId, code])
+  @@index([institutionId])
+  @@map("subjects")
+}
+
 model Course {
-  id            String       @id @default(uuid()) @db.Uuid
-  institutionId String       @map("institution_id") @db.Uuid
-  subjectId     String       @map("subject_id") @db.Uuid
-  teacherId     String       @map("teacher_id") @db.Uuid
-  classroomId   String?      @map("classroom_id") @db.Uuid
-  code          String       @db.VarChar(50)
-  name          String       @db.VarChar(255)
-  description   String?      @db.Text
-  section       String       @default("A") @db.VarChar(10)
-  semester      Int
-  academicYear  String       @map("academic_year") @db.VarChar(20)
-  /// Recurring slots: [{ day, startTime, endTime }]
-  schedule      Json         @default("[]")
-  status        CourseStatus @default(ACTIVE)
-  /// Default RSSI threshold (dBm) for this section.
-  bleRssiThreshold Int       @default(-70) @map("ble_rssi_threshold")
-  color         String?      @db.VarChar(20)
-  createdAt     DateTime     @default(now()) @map("created_at")
-  updatedAt     DateTime     @updatedAt @map("updated_at")
+  id           String   @id @default(uuid()) @db.Uuid
+  institutionId String  @map("institution_id") @db.Uuid
+  subjectId    String   @map("subject_id") @db.Uuid
+  teacherId    String   @map("teacher_id") @db.Uuid
+  code         String   @db.VarChar(50)
+  name         String   @db.VarChar(255)
+  description  String   @default("") @db.Text
+  department   String   @default("") @db.VarChar(100)
+  section      String   @default("A") @db.VarChar(10)
+  semester     Int      @default(1)
+  academicYear String   @default("2025-26") @map("academic_year") @db.VarChar(20)
+  schedule     Json     @default("{}")
+  status       String   @default("active") @db.VarChar(20)
+  color        String   @default("violet") @db.VarChar(20)
+  classroomId  String?  @map("classroom_id") @db.VarChar(50)
+  createdAt    DateTime @default(now()) @map("created_at")
+  updatedAt    DateTime @updatedAt @map("updated_at")
 
   institution        Institution         @relation(fields: [institutionId], references: [id], onDelete: Restrict)
   subject            Subject             @relation(fields: [subjectId], references: [id], onDelete: Restrict)
   teacher            Teacher             @relation(fields: [teacherId], references: [id], onDelete: Restrict)
-  classroom          Classroom?          @relation(fields: [classroomId], references: [id], onDelete: SetNull)
   enrollments        Enrollment[]
   attendanceSessions AttendanceSession[]
+  attendanceRecords  AttendanceRecord[]
   assignments        Assignment[]
 
-  @@unique([institutionId, code, section, academicYear])
+  @@unique([institutionId, code, section])
   @@index([institutionId])
   @@index([teacherId])
   @@index([subjectId])
-  @@index([institutionId, status])
   @@map("courses")
 }
 
-/// Many-to-many: students enrolled in course sections.
 model Enrollment {
-  id            String           @id @default(uuid()) @db.Uuid
-  institutionId String           @map("institution_id") @db.Uuid
-  courseId      String           @map("course_id") @db.Uuid
-  studentId     String           @map("student_id") @db.Uuid
-  status        EnrollmentStatus @default(ACTIVE)
-  enrolledAt    DateTime         @default(now()) @map("enrolled_at")
-  droppedAt     DateTime?        @map("dropped_at")
-  createdAt     DateTime         @default(now()) @map("created_at")
-  updatedAt     DateTime         @updatedAt @map("updated_at")
+  id            String   @id @default(uuid()) @db.Uuid
+  institutionId String   @map("institution_id") @db.Uuid
+  courseId      String   @map("course_id") @db.Uuid
+  studentId     String   @map("student_id") @db.Uuid
+  createdAt     DateTime @default(now()) @map("created_at")
+  updatedAt     DateTime @updatedAt @map("updated_at")
 
-  institution Institution @relation(fields: [institutionId], references: [id], onDelete: Restrict)
-  course      Course      @relation(fields: [courseId], references: [id], onDelete: Cascade)
-  student     Student     @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  course  Course  @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  student Student @relation(fields: [studentId], references: [id], onDelete: Cascade)
 
   @@unique([courseId, studentId])
   @@index([institutionId])
+  @@index([courseId])
   @@index([studentId])
-  @@index([courseId, status])
   @@map("enrollments")
 }
 
-// -----------------------------------------------------------------------------
-// Attendance & Bluetooth
-// -----------------------------------------------------------------------------
-
-/// A single attendance-taking event initiated by a teacher for a course.
 model AttendanceSession {
-  id             String                  @id @default(uuid()) @db.Uuid
-  institutionId  String                  @map("institution_id") @db.Uuid
-  courseId       String                  @map("course_id") @db.Uuid
-  teacherId      String                  @map("teacher_id") @db.Uuid
-  status         AttendanceSessionStatus @default(PENDING)
-  startedAt      DateTime?               @map("started_at")
-  endedAt        DateTime?               @map("ended_at")
-  expiresAt      DateTime?               @map("expires_at")
-  expectedCount  Int?                    @map("expected_count")
-  presentCount   Int                     @default(0) @map("present_count")
-  absentCount    Int                     @default(0) @map("absent_count")
-  lateCount      Int                     @default(0) @map("late_count")
-  flaggedCount   Int                     @default(0) @map("flagged_count")
-  /// Session-level metadata: room override, notes, AI policy snapshot.
-  metadata       Json                    @default("{}")
-  createdAt      DateTime                @default(now()) @map("created_at")
-  updatedAt      DateTime                @updatedAt @map("updated_at")
+  id                 String    @id @default(uuid()) @db.Uuid
+  institutionId      String    @map("institution_id") @db.Uuid
+  courseId           String    @map("course_id") @db.Uuid
+  teacherId          String    @map("teacher_id") @db.Uuid
+  subjectId          String    @map("subject_id") @db.Uuid
+  sessionCode        String    @unique @map("session_code") @db.VarChar(16)
+  status             String    @default("PENDING") @db.VarChar(20)
+  verificationMethod String    @map("verification_method") @db.VarChar(20)
+  durationMinutes    Int       @map("duration_minutes")
+  startedAt          DateTime? @map("started_at")
+  endedAt            DateTime? @map("ended_at")
+  pausedAt           DateTime? @map("paused_at")
+  expiresAt          DateTime? @map("expires_at")
+  totalPausedSeconds Int       @default(0) @map("total_paused_seconds")
+  presentCount       Int       @default(0) @map("present_count")
+  pendingCount       Int       @default(0) @map("pending_count")
+  expectedCount      Int       @default(0) @map("expected_count")
+  metadata           Json      @default("{}")
+  createdAt          DateTime  @default(now()) @map("created_at")
+  updatedAt          DateTime  @updatedAt @map("updated_at")
 
-  institution       Institution        @relation(fields: [institutionId], references: [id], onDelete: Restrict)
   course            Course             @relation(fields: [courseId], references: [id], onDelete: Restrict)
   teacher           Teacher            @relation(fields: [teacherId], references: [id], onDelete: Restrict)
-  attendanceRecords AttendanceRecord[]
+  subject           Subject            @relation(fields: [subjectId], references: [id], onDelete: Restrict)
+  records           AttendanceRecord[]
+  events            SessionEvent[]
   bluetoothSession  BluetoothSession?
-  proxyAlerts       ProxyAlert[]
+  summary           AttendanceSummary?
 
-  @@index([institutionId, startedAt(sort: Desc)])
-  @@index([courseId, status])
+  @@index([institutionId])
+  @@index([courseId])
   @@index([teacherId])
+  @@index([subjectId])
   @@map("attendance_sessions")
 }
 
-/// Immutable per-student attendance outcome for a session (append-only semantics).
 model AttendanceRecord {
-  id                 String              @id @default(uuid()) @db.Uuid
-  institutionId      String              @map("institution_id") @db.Uuid
-  sessionId          String              @map("session_id") @db.Uuid
-  studentId          String              @map("student_id") @db.Uuid
-  deviceId           String?             @map("device_id") @db.Uuid
-  status             AttendanceStatus
-  verificationMethod VerificationMethod? @map("verification_method")
-  verifiedAt         DateTime?           @map("verified_at")
-  checkInLatitude    Decimal?            @map("check_in_latitude") @db.Decimal(10, 7)
-  checkInLongitude   Decimal?            @map("check_in_longitude") @db.Decimal(10, 7)
-  /// Face match confidence 0.0000–1.0000
-  faceConfidence     Decimal?            @map("face_confidence") @db.Decimal(5, 4)
-  livenessPassed     Boolean?            @map("liveness_passed")
-  bleRssi            Int?                @map("ble_rssi")
-  proxyScore         Decimal?            @map("proxy_score") @db.Decimal(5, 4)
-  /// Raw AI/BLE payload for audit and model retraining (no raw images).
-  verificationPayload Json?              @map("verification_payload")
-  ipAddress          String?             @map("ip_address") @db.VarChar(45)
-  notes              String?             @db.Text
-  createdAt          DateTime            @default(now()) @map("created_at")
-  updatedAt          DateTime            @updatedAt @map("updated_at")
+  id                   String    @id @default(uuid()) @db.Uuid
+  institutionId        String    @map("institution_id") @db.Uuid
+  sessionId            String    @map("session_id") @db.Uuid
+  studentId            String    @map("student_id") @db.Uuid
+  courseId             String    @map("course_id") @db.Uuid
+  subjectId            String    @map("subject_id") @db.Uuid
+  teacherId            String    @map("teacher_id") @db.Uuid
+  status               String    @default("PENDING") @db.VarChar(20)
+  verificationMethod   String?   @map("verification_method") @db.VarChar(20)
+  verifiedAt           DateTime? @map("verified_at")
+  joinedAt             DateTime? @map("joined_at")
+  studentName          String    @map("student_name") @db.VarChar(200)
+  rollNumber           String    @map("roll_number") @db.VarChar(50)
+  notes                String?   @db.Text
+  verificationPayload  Json?     @map("verification_payload")
+  createdAt            DateTime  @default(now()) @map("created_at")
+  updatedAt            DateTime  @updatedAt @map("updated_at")
 
-  institution Institution       @relation(fields: [institutionId], references: [id], onDelete: Restrict)
-  session     AttendanceSession @relation(fields: [sessionId], references: [id], onDelete: Restrict)
-  student     Student           @relation(fields: [studentId], references: [id], onDelete: Restrict)
-  device      Device?           @relation(fields: [deviceId], references: [id], onDelete: SetNull)
+  session      AttendanceSession       @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  student      Student                 @relation(fields: [studentId], references: [id], onDelete: Restrict)
+  course       Course                  @relation(fields: [courseId], references: [id], onDelete: Restrict)
+  teacher      Teacher                 @relation(fields: [teacherId], references: [id], onDelete: Restrict)
+  verification AttendanceVerification?
 
   @@unique([sessionId, studentId])
-  @@index([studentId, createdAt(sort: Desc)])
+  @@index([institutionId])
   @@index([sessionId])
-  @@index([institutionId, status])
-  @@index([institutionId, verifiedAt(sort: Desc)])
+  @@index([studentId])
   @@map("attendance_records")
 }
 
-/// BLE broadcast metadata and anti-replay state for an attendance session.
-model BluetoothSession {
-  id                 String                 @id @default(uuid()) @db.Uuid
-  institutionId      String                 @map("institution_id") @db.Uuid
-  sessionId          String                 @unique @map("session_id") @db.Uuid
-  status             BluetoothSessionStatus @default(IDLE)
-  sessionUuid        String                 @map("session_uuid") @db.VarChar(64)
-  nonce              String                 @db.VarChar(64)
-  nonceUsed          Boolean                @default(false) @map("nonce_used")
-  nonceExpiresAt     DateTime               @map("nonce_expires_at")
-  payloadSignature   String                 @map("payload_signature") @db.VarChar(128)
-  rssiThreshold      Int                    @map("rssi_threshold")
-  txPower            Int?                   @map("tx_power")
-  rangeMeters        Int?                   @map("range_meters")
-  packetsPerSecond   Int?                   @map("packets_per_second")
-  broadcastStartedAt DateTime?              @map("broadcast_started_at")
-  broadcastEndedAt   DateTime?              @map("broadcast_ended_at")
-  createdAt          DateTime               @default(now()) @map("created_at")
-  updatedAt          DateTime               @updatedAt @map("updated_at")
+model SessionEvent {
+  id          String   @id @default(uuid()) @db.Uuid
+  sessionId   String   @map("session_id") @db.Uuid
+  eventType   String   @map("event_type") @db.VarChar(20)
+  title       String   @db.VarChar(200)
+  description String   @db.Text
+  studentName String?  @map("student_name") @db.VarChar(200)
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @updatedAt @map("updated_at")
 
-  institution Institution       @relation(fields: [institutionId], references: [id], onDelete: Restrict)
-  session     AttendanceSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  session AttendanceSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+
+  @@index([sessionId])
+  @@map("session_events")
+}
+
+model AttendanceVerification {
+  id           String   @id @default(uuid()) @db.Uuid
+  attendanceId String   @unique @map("attendance_id") @db.Uuid
+  riskScore    Int      @map("risk_score")
+  confidence   Int
+  reason       String   @db.Text
+  status       String   @db.VarChar(20)
+  createdAt    DateTime @default(now()) @map("created_at")
+
+  attendance AttendanceRecord @relation(fields: [attendanceId], references: [id], onDelete: Cascade)
+
+  @@index([attendanceId])
+  @@map("attendance_verifications")
+}
+
+model AttendanceSummary {
+  id            String   @id @default(uuid()) @db.Uuid
+  sessionId     String   @unique @map("session_id") @db.Uuid
+  institutionId String   @map("institution_id") @db.Uuid
+  presentCount  Int      @map("present_count")
+  absentCount   Int      @map("absent_count")
+  lateCount     Int      @default(0) @map("late_count")
+  flaggedCount  Int      @default(0) @map("flagged_count")
+  metadata      Json     @default("{}")
+  createdAt     DateTime @default(now()) @map("created_at")
+  updatedAt     DateTime @updatedAt @map("updated_at")
+
+  session AttendanceSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
 
   @@index([institutionId])
-  @@index([status])
-  @@index([nonceExpiresAt])
+  @@map("attendance_summaries")
+}
+
+model BluetoothSession {
+  id                 String    @id @default(uuid()) @db.Uuid
+  institutionId      String    @map("institution_id") @db.Uuid
+  sessionId          String    @unique @map("session_id") @db.Uuid
+  status             String    @default("IDLE") @db.VarChar(20)
+  beaconName         String    @map("beacon_name") @db.VarChar(120)
+  sessionUuid        String    @map("session_uuid") @db.VarChar(64)
+  nonce              String    @db.VarChar(64)
+  nonceExpiresAt     DateTime  @map("nonce_expires_at")
+  payloadSignature   String    @map("payload_signature") @db.VarChar(128)
+  rssiThreshold      Int       @default(-70) @map("rssi_threshold")
+  txPower            Int?      @map("tx_power")
+  rangeMeters        Int?      @map("range_meters")
+  broadcastStartedAt DateTime? @map("broadcast_started_at")
+  broadcastEndedAt   DateTime? @map("broadcast_ended_at")
+  metadata           Json      @default("{}")
+  createdAt          DateTime  @default(now()) @map("created_at")
+  updatedAt          DateTime  @updatedAt @map("updated_at")
+
+  attendanceSession AttendanceSession    @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  detections        BluetoothDetection[]
+
+  @@index([institutionId])
   @@map("bluetooth_sessions")
 }
 
-/// Registered client hardware: student phones, teacher beacons, institution hubs.
-model Device {
-  id                String          @id @default(uuid()) @db.Uuid
-  institutionId     String          @map("institution_id") @db.Uuid
-  ownerType         DeviceOwnerType @map("owner_type")
-  studentId         String?         @map("student_id") @db.Uuid
-  teacherId         String?         @map("teacher_id") @db.Uuid
-  userId            String?         @map("user_id") @db.Uuid
-  name              String?         @db.VarChar(100)
-  platform          DevicePlatform
-  deviceFingerprint String          @unique @map("device_fingerprint") @db.VarChar(255)
-  macAddress        String?         @map("mac_address") @db.VarChar(17)
-  isTrusted         Boolean         @default(false) @map("is_trusted")
-  isCurrent         Boolean         @default(false) @map("is_current")
-  lastSeenAt        DateTime?       @map("last_seen_at")
-  lastLocation      String?         @map("last_location") @db.VarChar(255)
-  registeredAt      DateTime        @default(now()) @map("registered_at")
-  revokedAt         DateTime?       @map("revoked_at")
-  createdAt         DateTime        @default(now()) @map("created_at")
-  updatedAt         DateTime        @updatedAt @map("updated_at")
+model BluetoothDetection {
+  id                      String   @id @default(uuid()) @db.Uuid
+  bluetoothSessionId      String   @map("bluetooth_session_id") @db.Uuid
+  attendanceSessionId     String   @map("attendance_session_id") @db.Uuid
+  studentId               String   @map("student_id") @db.Uuid
+  deviceName              String?  @map("device_name") @db.VarChar(120)
+  deviceIdentifier        String?  @map("device_identifier") @db.VarChar(255)
+  rssi                    Int
+  txPower                 Int?     @map("tx_power")
+  estimatedDistanceMeters Float?   @map("estimated_distance_meters")
+  matchedBeacon           Boolean  @default(false) @map("matched_beacon")
+  eligible                Boolean  @default(false)
+  reason                  String   @db.Text
+  payload                 Json?
+  createdAt               DateTime @default(now()) @map("created_at")
+  updatedAt               DateTime @updatedAt @map("updated_at")
 
-  institution       Institution        @relation(fields: [institutionId], references: [id], onDelete: Restrict)
-  student           Student?           @relation("StudentDevices", fields: [studentId], references: [id], onDelete: Cascade)
-  teacher           Teacher?           @relation("TeacherDevices", fields: [teacherId], references: [id], onDelete: Cascade)
-  user              User?              @relation(fields: [userId], references: [id], onDelete: SetNull)
-  attendanceRecords AttendanceRecord[]
+  bluetoothSession BluetoothSession @relation(fields: [bluetoothSessionId], references: [id], onDelete: Cascade)
+  student            Student          @relation(fields: [studentId], references: [id], onDelete: Cascade)
 
-  @@index([institutionId])
+  @@index([bluetoothSessionId])
+  @@index([attendanceSessionId])
   @@index([studentId])
-  @@index([teacherId])
-  @@index([institutionId, ownerType])
-  @@index([institutionId, isTrusted])
-  @@map("devices")
+  @@map("bluetooth_detections")
 }
 
-// -----------------------------------------------------------------------------
-// AI / biometrics
-// -----------------------------------------------------------------------------
+model Notification {
+  id        String   @id @default(uuid()) @db.Uuid
+  userId    String   @map("user_id") @db.Uuid
+  title     String   @db.VarChar(200)
+  message   String   @db.Text
+  type      String   @db.VarChar(50)
+  isRead    Boolean  @default(false) @map("is_read")
+  metadata  Json     @default("{}")
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
 
-/// Encrypted face biometric template per student. No raw images stored.
-/// Future: migrate `embedding` to pgvector via unsupported/Bytes + extension.
-model FaceProfile {
-  id                 String   @id @default(uuid()) @db.Uuid
-  institutionId      String   @map("institution_id") @db.Uuid
-  studentId          String   @unique @map("student_id") @db.Uuid
-  /// AES-encrypted embedding bytes (128-d vector serialized).
-  embedding          Bytes
-  modelVersion       String   @map("model_version") @db.VarChar(50)
-  qualityScore       Decimal? @map("quality_score") @db.Decimal(5, 4)
-  enrolledAt         DateTime @default(now()) @map("enrolled_at")
-  lastVerifiedAt     DateTime? @map("last_verified_at")
-  verificationCount  Int      @default(0) @map("verification_count")
-  isActive           Boolean  @default(true) @map("is_active")
-  /// Liveness enrollment metadata, consent flags, model hyperparams snapshot.
-  metadata           Json     @default("{}")
-  createdAt          DateTime @default(now()) @map("created_at")
-  updatedAt          DateTime @updatedAt @map("updated_at")
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
-  institution Institution @relation(fields: [institutionId], references: [id], onDelete: Restrict)
-  student     Student     @relation(fields: [studentId], references: [id], onDelete: Cascade)
-
-  @@index([institutionId])
-  @@index([modelVersion])
-  @@map("face_profiles")
+  @@index([userId])
+  @@map("notifications")
 }
-
-// -----------------------------------------------------------------------------
-// Assignments & academic integrity
-// -----------------------------------------------------------------------------
 
 model Assignment {
-  id                  String           @id @default(uuid()) @db.Uuid
-  institutionId       String           @map("institution_id") @db.Uuid
-  courseId            String           @map("course_id") @db.Uuid
-  teacherId           String           @map("teacher_id") @db.Uuid
-  title               String           @db.VarChar(255)
-  description         String?          @db.Text
-  dueAt               DateTime?        @map("due_at")
-  status              AssignmentStatus @default(DRAFT)
-  /// Similarity threshold 0.00–1.00 for plagiarism flagging.
-  similarityThreshold Decimal          @default(0.90) @map("similarity_threshold") @db.Decimal(3, 2)
-  maxPoints           Int?             @map("max_points")
-  createdAt           DateTime         @default(now()) @map("created_at")
-  updatedAt           DateTime         @updatedAt @map("updated_at")
+  id            String    @id @default(uuid()) @db.Uuid
+  institutionId String    @map("institution_id") @db.Uuid
+  courseId      String    @map("course_id") @db.Uuid
+  teacherId     String    @map("teacher_id") @db.Uuid
+  title         String    @db.VarChar(255)
+  description   String    @default("") @db.Text
+  dueAt         DateTime? @map("due_at")
+  status        String    @default("DRAFT") @db.VarChar(20)
+  metadata      Json      @default("{}")
+  createdAt     DateTime  @default(now()) @map("created_at")
+  updatedAt     DateTime  @updatedAt @map("updated_at")
 
-  institution Institution            @relation(fields: [institutionId], references: [id], onDelete: Restrict)
   course      Course                 @relation(fields: [courseId], references: [id], onDelete: Cascade)
-  teacher     Teacher                @relation(fields: [teacherId], references: [id], onDelete: Restrict)
   submissions AssignmentSubmission[]
 
   @@index([institutionId])
   @@index([courseId])
   @@index([teacherId])
-  @@index([courseId, status])
-  @@index([dueAt])
   @@map("assignments")
 }
 
 model AssignmentSubmission {
-  id              String           @id @default(uuid()) @db.Uuid
-  institutionId   String           @map("institution_id") @db.Uuid
-  assignmentId    String           @map("assignment_id") @db.Uuid
-  studentId       String           @map("student_id") @db.Uuid
-  content         String           @db.Text
-  contentHash     String           @map("content_hash") @db.VarChar(64)
-  status          SubmissionStatus @default(SUBMITTED)
-  /// Text embedding for similarity search (future pgvector).
-  embedding       Bytes?
-  similarityFlags Json             @default("[]") @map("similarity_flags")
-  grade           Decimal?         @db.Decimal(5, 2)
-  feedback        String?          @db.Text
-  submittedAt     DateTime         @default(now()) @map("submitted_at")
-  gradedAt        DateTime?        @map("graded_at")
-  createdAt       DateTime         @default(now()) @map("created_at")
-  updatedAt       DateTime         @updatedAt @map("updated_at")
+  id           String   @id @default(uuid()) @db.Uuid
+  assignmentId String   @map("assignment_id") @db.Uuid
+  studentId    String   @map("student_id") @db.Uuid
+  status       String   @default("SUBMITTED") @db.VarChar(20)
+  filePath     String?  @map("file_path") @db.Text
+  fileName     String?  @map("file_name") @db.VarChar(255)
+  metadata     Json     @default("{}")
+  submittedAt  DateTime @default(now()) @map("submitted_at")
+  createdAt    DateTime @default(now()) @map("created_at")
+  updatedAt    DateTime @updatedAt @map("updated_at")
 
-  institution Institution @relation(fields: [institutionId], references: [id], onDelete: Restrict)
-  assignment  Assignment  @relation(fields: [assignmentId], references: [id], onDelete: Cascade)
-  student     Student     @relation(fields: [studentId], references: [id], onDelete: Restrict)
+  assignment Assignment          @relation(fields: [assignmentId], references: [id], onDelete: Cascade)
+  analysis   AssignmentAnalysis?
 
   @@unique([assignmentId, studentId])
-  @@index([institutionId])
   @@index([studentId])
-  @@index([assignmentId, status])
-  @@index([contentHash])
   @@map("assignment_submissions")
 }
 
-// -----------------------------------------------------------------------------
-// Proxy detection & notifications
-// -----------------------------------------------------------------------------
+model AssignmentAnalysis {
+  id           String   @id @default(uuid()) @db.Uuid
+  submissionId String   @unique @map("submission_id") @db.Uuid
+  similarity   Float?
+  status       String   @db.VarChar(20)
+  summary      String?  @db.Text
+  metadata     Json     @default("{}")
+  createdAt    DateTime @default(now()) @map("created_at")
+  updatedAt    DateTime @updatedAt @map("updated_at")
 
-/// Suspicious attendance attempt flagged by AI rules or teachers.
-model ProxyAlert {
-  id            String             @id @default(uuid()) @db.Uuid
-  institutionId String             @map("institution_id") @db.Uuid
-  sessionId     String             @map("session_id") @db.Uuid
-  studentId     String?            @map("student_id") @db.Uuid
-  alertType     ProxyAlertType     @map("alert_type")
-  severity      ProxyAlertSeverity @default(MEDIUM)
-  status        ProxyAlertStatus   @default(OPEN)
-  confidence    Decimal?           @db.Decimal(5, 4)
-  aiModelVersion String?           @map("ai_model_version") @db.VarChar(50)
-  details       Json               @default("{}")
-  reviewedById  String?            @map("reviewed_by_id") @db.Uuid
-  reviewedAt    DateTime?          @map("reviewed_at")
-  resolution    String?            @db.Text
-  createdAt     DateTime           @default(now()) @map("created_at")
-  updatedAt     DateTime           @updatedAt @map("updated_at")
+  submission AssignmentSubmission @relation(fields: [submissionId], references: [id], onDelete: Cascade)
 
-  institution Institution       @relation(fields: [institutionId], references: [id], onDelete: Restrict)
-  session     AttendanceSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
-  student     Student?          @relation(fields: [studentId], references: [id], onDelete: SetNull)
-  reviewedBy  User?             @relation("ProxyAlertReviewer", fields: [reviewedById], references: [id], onDelete: SetNull)
-
-  @@index([institutionId, status])
-  @@index([sessionId])
-  @@index([studentId])
-  @@index([institutionId, severity])
-  @@index([createdAt(sort: Desc)])
-  @@map("proxy_alerts")
-}
-
-/// User inbox for alerts, reminders, and system messages.
-model Notification {
-  id            String             @id @default(uuid()) @db.Uuid
-  institutionId String             @map("institution_id") @db.Uuid
-  userId        String             @map("user_id") @db.Uuid
-  type          NotificationType
-  channel       NotificationChannel @default(IN_APP)
-  status        NotificationStatus @default(UNREAD)
-  title         String             @db.VarChar(255)
-  body          String             @db.Text
-  /// Deep link route, entity ids, action buttons, etc.
-  payload       Json               @default("{}")
-  readAt        DateTime?          @map("read_at")
-  sentAt        DateTime?          @map("sent_at")
-  createdAt     DateTime           @default(now()) @map("created_at")
-  updatedAt     DateTime           @updatedAt @map("updated_at")
-
-  institution Institution @relation(fields: [institutionId], references: [id], onDelete: Cascade)
-  user        User        @relation(fields: [userId], references: [id], onDelete: Cascade)
-
-  @@index([userId, status])
-  @@index([institutionId])
-  @@index([userId, createdAt(sort: Desc)])
-  @@index([type])
-  @@map("notifications")
+  @@map("assignment_analyses")
 }

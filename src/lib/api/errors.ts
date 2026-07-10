@@ -41,7 +41,7 @@ export async function parseApiError(response: Response): Promise<ApiError> {
     body?.error?.message ??
     validationMessage ??
     (response.status === 0
-      ? "Unable to reach the server. Is the API running on port 8002?"
+      ? "Unable to reach the server. Check your connection and try again."
       : `Request failed with status ${response.status}`);
 
   return new ApiError(message, response.status, body?.error?.code);

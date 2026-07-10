@@ -196,7 +196,7 @@ export async function apiGetPublic<T>(path: string): Promise<T> {
     });
   } catch {
     throw new Error(
-      "Unable to reach the API server. Start the backend in another terminal: npm run dev:api",
+      "Unable to reach the API server. Check your connection and try again.",
     );
   }
 
@@ -238,7 +238,7 @@ export async function apiPostPublic<T>(
     });
   } catch {
     throw new Error(
-      "Unable to reach the API server. Start the backend in another terminal: npm run dev:api",
+      "Unable to reach the API server. Check your connection and try again.",
     );
   }
 
